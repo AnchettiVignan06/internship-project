@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Glory Simon Interiors - Interior Project Workflow Tracker. Fully digitalized workflow manager from Enquiry to Handover.">
+    <title>Workflow Tracker - Glory Simon Interiors</title>
+    
+    <!-- Premium Stylesheet -->
+    <link rel="stylesheet" href="styles.css">
+    
+    <!-- Custom Switch Component Styling -->
+    <style>
+        input:checked + .slider {
+            background-color: var(--cyan) !important;
+        }
+        .slider::before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider::before {
+            transform: translateX(20px);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Auth Container Overlay -->
+    <div id="auth-container">
+        <div class="auth-card">
+            <!-- Brand Info -->
+            <div class="auth-header">
+                <h2 style="letter-spacing: -0.02em;">GSI Workboard</h2>
+                <p id="auth-subtitle">Glory Simon Interiors Portal</p>
+            </div>
+
+            <!-- Login Panel -->
+            <div id="login-panel" class="auth-panel active">
+                <form id="login-form" onsubmit="handleLoginSubmit(event)" style="display: flex; flex-direction: column; gap: 1rem;">
+                    <div class="form-group">
+                        <label for="auth-username">Username</label>
+                        <input type="text" id="auth-username" placeholder="e.g. admin" required autofocus>
+                    </div>
+                    <div class="form-group">
+                        <label for="auth-password">Password</label>
+                        <input type="password" id="auth-password" placeholder="••••••••" required>
+                    </div>
+                    <div id="login-error-message" style="display: none; font-size: 0.85rem; color: #ef4444; text-align: center; background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.15); padding: 0.65rem; border-radius: var(--radius-md);"></div>
+                    <button type="submit" class="btn btn-primary" style="justify-content: center; width: 100%; margin-top: 0.5rem; padding: 0.85rem;">
+                        Sign In
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-shell">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-brand">
+                    <h2>GSI Tracker</h2>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <button class="nav-item active" id="nav-workboard" onclick="switchView('workboard')">
+                    <span class="nav-icon">📋</span>
+                    <span class="nav-label">Workboard</span>
+                </button>
+                <button class="nav-item" id="nav-analytics" onclick="switchView('analytics')">
+                    <span class="nav-icon">📊</span>
+                    <span class="nav-label">Analytics</span>
+                </button>
+                <button class="nav-item" id="nav-clients" onclick="switchView('clients')">
+                    <span class="nav-icon">👥</span>
+                    <span class="nav-label">Client Registry</span>
+                </button>
+                <button class="nav-item" id="nav-settings" onclick="switchView('settings')">
+                    <span class="nav-icon">⚙️</span>
+                    <span class="nav-label">Settings</span>
+                </button>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-profile" style="margin-bottom: 1rem;">
+                    <div class="profile-avatar">📐</div>
+                    <div class="profile-info">
+                        <span class="profile-name">Ananya Roy</span>
+                        <span class="profile-role">Lead Designer</span>
+                    </div>
+                </div>
+                <div class="logout-btn-wrapper">
+                    <button class="nav-item nav-item-logout" onclick="handleLogout()" style="width: 100%; padding: 0.6rem 1rem;">
+                        <span class="nav-icon">🚪</span>
+                        <span class="nav-label">Sign Out</span>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="main-content">
+            <!-- Header Brand Panel -->
+            <header>
+                <div class="brand-section">
+                    <h1 id="view-title">Project Workboard</h1>
+                    <p id="view-subtitle">Workflow Tracker & Project Management Dashboard</p>
+                </div>
+                <div class="action-buttons">
+                    <button class="btn btn-primary" onclick="openCreateModal()">
+                        <span style="font-size: 1.1rem; line-height: 1;">+</span> New Project
+                    </button>
+                </div>
+            </header>
+
+            <!-- VIEW: Workboard (default) -->
+            <div id="view-workboard" class="view-content active">
+                <!-- Metrics Header Panel -->
+                <section class="metrics-panel" id="metrics-panel">
+                    <div class="metric-card enquiries" onclick="setFilter('ENQUIRY')">
+                        <div class="metric-icon">📥</div>
+                        <div class="metric-details">
+                            <h3>Active Enquiries</h3>
+                            <div class="metric-number" id="metric-enquiries">0</div>
+                        </div>
+                    </div>
+                    <div class="metric-card quotations" onclick="setFilter('QUOTATION')">
+                        <div class="metric-icon">📁</div>
+                        <div class="metric-details">
+                            <h3>Pending Quotations</h3>
+                            <div class="metric-number" id="metric-quotations">0</div>
+                        </div>
+                    </div>
+                    <div class="metric-card risk" onclick="setFilter('CRITICAL_DELAY')">
+                        <div class="metric-icon">🚨</div>
+                        <div class="metric-details">
+                            <h3>Critical Delays</h3>
+                            <div class="metric-number" id="metric-delays">0</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Kanban Board Layout -->
+                <main class="board-container">
+                    <div class="board-header">
+                        <div style="display: flex; align-items: center; gap: 1rem;">
+                            <h2>Project Workflow Board</h2>
+                            <span id="active-filter-badge" class="badge" style="display: none; font-size: 0.75rem; text-transform: none; padding: 0.35rem 0.7rem; border-radius: var(--radius-md); cursor: pointer; align-items: center; gap: 0.25rem;" onclick="setFilter(null)">
+                                Filter: <span id="filter-name" style="font-weight: 700;"></span> <span style="font-size: 1.1rem; line-height: 0.7; margin-left: 0.25rem;">&times;</span>
+                            </span>
+                        </div>
+                        <span>Select cards to inspect and mutate state. Fixed system date: June 18, 2026</span>
+                    </div>
+
+                    <div class="kanban-board" id="kanban-board">
+                        <!-- Columns will be dynamically generated by JS -->
+                    </div>
+                </main>
+            </div>
+
+            <!-- VIEW: Analytics -->
+            <div id="view-analytics" class="view-content">
+                <div class="analytics-grid">
+                    <div class="stat-box">
+                        <div class="stat-box-title">Project Budget Allocation</div>
+                        <div class="chart-bar-container" id="analytics-budget-list">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-box-title">System Status Alarm Summary</div>
+                        <div class="detail-item" style="margin-bottom: 1rem;">
+                            <span class="label">Total Budget Value</span>
+                            <span class="value" id="stats-total-budget" style="font-size: 1.5rem; color: var(--text-gold); font-family: var(--font-primary); font-weight: 700;">₹0</span>
+                        </div>
+                        <div class="detail-item" style="margin-bottom: 1rem;">
+                            <span class="label">Paid Projects Count</span>
+                            <span class="value" id="stats-paid-projects" style="font-size: 1.1rem; color: var(--priority-low); font-weight: 700;">0</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="label">Pending Projects Count</span>
+                            <span class="value" id="stats-pending-projects" style="font-size: 1.1rem; color: var(--priority-critical); font-weight: 700;">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: Clients -->
+            <div id="view-clients" class="view-content">
+                <div class="registry-table-container">
+                    <table class="registry-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Type</th>
+                                <th>Email</th>
+                                <th>Phone</th>
+                            </tr>
+                        </thead>
+                        <tbody id="clients-table-body">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- VIEW: Settings -->
+            <div id="view-settings" class="view-content">
+                <div class="settings-menu">
+                    <div class="pref-row">
+                        <div class="pref-info">
+                            <h4>Soft Ambient Glow</h4>
+                            <p>Enable clean soft ambient lighting behind dashboard panels</p>
+                        </div>
+                        <label class="switch" style="position: relative; display: inline-block; width: 44px; height: 24px;">
+                            <input type="checkbox" id="pref-glow" checked onchange="toggleBackgroundGlow()" style="opacity: 0; width: 0; height: 0;">
+                            <span class="slider" style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #1e293b; border: 1px solid var(--border-color); transition: .4s; border-radius: 24px;"></span>
+                        </label>
+                    </div>
+                    <div class="pref-row">
+                        <div class="pref-info">
+                            <h4>App Color Mode</h4>
+                            <p>Choose your workspace theme profile</p>
+                        </div>
+                        <select id="pref-theme" onchange="changeThemeProfile()" style="width: 180px; padding: 0.4rem 0.8rem; background: #1e293b;">
+                            <option value="minimal-dark" selected>Minimalist Dark (Black)</option>
+                            <option value="minimal-light">Minimalist Light (White)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Overlay & Detail Slide-Over -->
+    <div class="overlay" id="detail-overlay" onclick="closeDetailPanel()">
+        <div class="slide-over" id="slide-over" onclick="event.stopPropagation()">
+            <div class="panel-header">
+                <h2 id="detail-title">Project Details</h2>
+                <button class="close-btn" onclick="closeDetailPanel()">&times;</button>
+            </div>
+            <div class="panel-body">
+                <!-- Analytics Alert Banner -->
+                <div class="alert-badge alert-badge-critical" id="detail-analytics-alert" style="display: none;"></div>
+
+                <!-- Client Info Section -->
+                <div class="detail-section">
+                    <div class="detail-section-title">Client Information</div>
+                    <div class="grid-2col">
+                        <div class="detail-item">
+                            <span class="label">Name</span>
+                            <span class="value" id="detail-client-name">-</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="label">Type</span>
+                            <span class="value" id="detail-client-type">-</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="label">Email</span>
+                            <span class="value" id="detail-client-email">-</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="label">Phone</span>
+                            <span class="value" id="detail-client-phone">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Room Specifications Section -->
+                <div class="detail-section">
+                    <div class="detail-section-title">Room Specifications</div>
+                    <div class="grid-2col">
+                        <div class="detail-item">
+                            <span class="label">Space Type</span>
+                            <span class="value" id="detail-room-type">-</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="label">Dimensions</span>
+                            <span class="value" id="detail-room-dimensions">-</span>
+                        </div>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">Design Concept Link</span>
+                        <a href="#" class="concept-preview-link" id="detail-concept-link" target="_blank" style="display: none;">🔗 View Board Reference</a>
+                        <span class="value" id="detail-concept-empty" style="color: var(--text-muted); font-size: 0.85rem;">No design URL provided</span>
+                    </div>
+                </div>
+
+
+                <!-- Quotation Details Section -->
+                <div class="detail-section" id="detail-quotation-section" style="display: none;">
+                    <div class="detail-section-title">Quotation Details</div>
+                    <form id="quotation-form" onsubmit="saveQuotationDetails(event)">
+                        <div class="form-group" style="margin-bottom: 0.8rem;">
+                            <label for="detail-quotation-date">Quotation Date</label>
+                            <input type="date" id="detail-quotation-date">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0.8rem;">
+                            <label for="detail-quotation-notes">Quotation Notes</label>
+                            <textarea id="detail-quotation-notes" rows="3" placeholder="Price breakdowns, discounts, revisions..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 0.5rem 1rem; font-size: 0.85rem;">
+                            Save Quotation Details
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Design Details Section -->
+                <div class="detail-section" id="detail-design-section" style="display: none;">
+                    <div class="detail-section-title">Design Details</div>
+                    <form id="design-form" onsubmit="saveDesignDetails(event)">
+                        <div class="form-group" style="margin-bottom: 0.8rem;">
+                            <label for="detail-design-notes">Design Notes</label>
+                            <textarea id="detail-design-notes" rows="3" placeholder="Mood boards, layouts, space plans approved..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 0.5rem 1rem; font-size: 0.85rem;">
+                            Save Design Details
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Material Selection Details Section -->
+                <div class="detail-section" id="detail-materials-section" style="display: none;">
+                    <div class="detail-section-title">Material Selection Details</div>
+                    <form id="materials-form" onsubmit="saveMaterialsDetails(event)">
+                        <div class="form-group" style="margin-bottom: 0.8rem;">
+                            <label for="detail-materials-selected">Selected Materials</label>
+                            <input type="text" id="detail-materials-selected" placeholder="Granite slabs, Teak wood veneer, etc.">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0.8rem;">
+                            <label for="detail-materials-notes">Materials Selection Notes</label>
+                            <textarea id="detail-materials-notes" rows="3" placeholder="Vendor specifications, availability details..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 0.5rem 1rem; font-size: 0.85rem;">
+                            Save Material Selection
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Execution Details Section -->
+                <div class="detail-section" id="detail-execution-section" style="display: none;">
+                    <div class="detail-section-title">Execution Tracking</div>
+                    <form id="execution-form" onsubmit="saveExecutionDetails(event)">
+                        <div class="form-group" style="margin-bottom: 0.8rem;">
+                            <label for="detail-execution-start-date">Execution Start Date</label>
+                            <input type="date" id="detail-execution-start-date">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0.8rem;">
+                            <label for="detail-execution-notes">Execution Notes</label>
+                            <textarea id="detail-execution-notes" rows="3" placeholder="Milestones, construction phases, daily progress..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 0.5rem 1rem; font-size: 0.85rem;">
+                            Save Execution Details
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Handover Details Section -->
+                <div class="detail-section" id="detail-handover-section" style="display: none;">
+                    <div class="detail-section-title">Handover Details</div>
+                    <form id="handover-form" onsubmit="saveHandoverDetails(event)">
+                        <div class="form-group" style="margin-bottom: 0.8rem;">
+                            <label for="detail-handover-date">Handover Completion Date</label>
+                            <input type="date" id="detail-handover-date">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0.8rem;">
+                            <label for="detail-handover-notes">Handover Remarks</label>
+                            <textarea id="detail-handover-notes" rows="3" placeholder="Client reviews, completion certificate sign-off..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 0.5rem 1rem; font-size: 0.85rem;">
+                            Save Handover Details
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Financial Status Section -->
+                <div class="detail-section" id="detail-payment-section">
+                    <div class="detail-section-title">Financial Status</div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div class="detail-item">
+                            <span class="label">Payment Status</span>
+                            <span class="value" id="detail-payment-status" style="font-weight: 700;">-</span>
+                        </div>
+                        <button id="toggle-payment-btn" class="btn btn-secondary" onclick="toggleProjectPayment()" style="padding: 0.4rem 0.8rem; font-size: 0.85rem; border-radius: var(--radius-md);">
+                            💳 Toggle Payment
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Stage Transition Box -->
+                <div class="detail-section action-box">
+                    <div class="detail-section-title">Stage Progression Controller</div>
+                    
+                    <!-- Server side warning message -->
+                    <div class="error-banner" id="stage-error-banner"></div>
+
+                    <form id="stage-transition-form" onsubmit="submitStageChange(event)">
+                        <div class="form-group" style="margin-bottom: 0.8rem;">
+                            <label for="target-stage">Transition Target Stage</label>
+                            <select id="target-stage" required>
+                                <option value="ENQUIRY">Enquiry</option>
+                                <option value="QUOTATION">Quotation</option>
+                                <option value="DESIGN">Design</option>
+                                <option value="MATERIAL_SELECTION">Material Selection</option>
+                                <option value="EXECUTION">Execution</option>
+                                <option value="HANDOVER">Handover</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0.8rem;">
+                            <label for="operator-name">Action Performed By</label>
+                            <input type="text" id="operator-name" placeholder="Enter your name/role" required>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 1rem;">
+                            <label for="transition-remarks">Transition Remarks / Notes</label>
+                            <textarea id="transition-remarks" rows="2" placeholder="Provide reason for this state change" required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">
+                            Apply Stage Transition
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Chronological Audit Trail -->
+                <div class="detail-section">
+                    <div class="detail-section-title">Workflow History Trail</div>
+                    <div class="timeline" id="workflow-timeline">
+                        <!-- History events dynamically filled -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Project Modal Overlay -->
+    <div class="overlay" id="create-overlay" onclick="closeCreateModal()">
+        <div class="modal-panel" onclick="event.stopPropagation()">
+            <div class="panel-header">
+                <h2>Initiate New Project</h2>
+                <button class="close-btn" onclick="closeCreateModal()">&times;</button>
+            </div>
+            <form id="create-project-form" onsubmit="submitProject(event)">
+                <div class="modal-body">
+                    
+                    <!-- Section A: Project Core Details -->
+                    <div style="font-size: 0.85rem; font-weight: 700; color: var(--text-gold); text-transform: uppercase;">
+                        1. Project General Specs
+                    </div>
+                    <div class="grid-2col">
+                        <div class="form-group">
+                            <label for="project-title">Project Title</label>
+                            <input type="text" id="project-title" placeholder="e.g. Modern Minimalist Kitchen" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="project-designer">Assigned Owner / Designer</label>
+                            <input type="text" id="project-designer" placeholder="e.g. Jane Doe (Lead Designer)" required>
+                        </div>
+                    </div>
+                    <div class="grid-2col">
+                        <div class="form-group">
+                            <label for="project-budget">Estimated Budget (₹)</label>
+                            <input type="number" id="project-budget" step="1" placeholder="e.g. 1500000" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="project-deadline">Deadline Date</label>
+                            <input type="date" id="project-deadline" required>
+                        </div>
+                    </div>
+                    <div class="grid-2col">
+                        <div class="form-group">
+                            <label for="project-priority">Priority Level</label>
+                            <select id="project-priority">
+                                <option value="LOW">Low</option>
+                                <option value="MEDIUM" selected>Medium</option>
+                                <option value="HIGH">High</option>
+                                <option value="CRITICAL">Critical</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="project-is-paid">Initial Payment Status</label>
+                            <select id="project-is-paid">
+                                <option value="false" selected>Unpaid / Pending</option>
+                                <option value="true">Paid</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Section B: Client Details -->
+                    <div style="font-size: 0.85rem; font-weight: 700; color: var(--text-gold); text-transform: uppercase; margin-top: 0.5rem;">
+                        2. Client Profile
+                    </div>
+                    <div class="grid-2col">
+                        <div class="form-group">
+                            <label for="client-name">Client Name</label>
+                            <input type="text" id="client-name" placeholder="e.g. John Smith" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="client-email">Client Email</label>
+                            <input type="email" id="client-email" placeholder="e.g. john@example.com" required>
+                        </div>
+                    </div>
+                    <div class="grid-2col">
+                        <div class="form-group">
+                            <label for="client-phone">Client Phone</label>
+                            <input type="text" id="client-phone" placeholder="e.g. 987654321" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="client-type">Client Type</label>
+                            <select id="client-type">
+                                <option value="Homeowner" selected>Homeowner</option>
+                                <option value="Commercial">Commercial</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Section C: Room Specifications -->
+                    <div style="font-size: 0.85rem; font-weight: 700; color: var(--text-gold); text-transform: uppercase; margin-top: 0.5rem;">
+                        3. Interior Space & Dimensions
+                    </div>
+                    <div class="grid-2col">
+                        <div class="form-group">
+                            <label for="room-type">Space Type</label>
+                            <input type="text" id="room-type" placeholder="e.g. Master Bedroom, Dining Hall" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="room-dimensions">Dimensions (L x W x H)</label>
+                            <input type="text" id="room-dimensions" placeholder="e.g. 12ft x 14ft x 10ft" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="concept-url">Design Concept URL (Optional)</label>
+                        <input type="url" id="concept-url" placeholder="https://example.com/moodboard">
+                    </div>
+
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeCreateModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Project</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Frontend Core Application JavaScript Logic -->
+    <script>
+        const STAGES = [
+            { id: 'ENQUIRY', label: 'Enquiry', isPrimary: true },
+            { id: 'QUOTATION', label: 'Quotation', isPrimary: true },
+            { id: 'DESIGN', label: 'Design', isPrimary: false },
+            { id: 'MATERIAL_SELECTION', label: 'Material Selection', isPrimary: false },
+            { id: 'EXECUTION', label: 'Execution', isPrimary: true },
+            { id: 'HANDOVER', label: 'Handover', isPrimary: false }
+        ];
+
+        let state = {
+            projects: [],
+            metrics: {
+                activeEnquiries: 0,
+                pendingQuotations: 0,
+                highRiskDelayed: 0
+            },
+            currentSelectedProjectId: null,
+            currentFilter: null
+        };
+
+        // Check authentication and login status
+        function checkAuthentication() {
+            const isAuthenticated = sessionStorage.getItem('gsi_auth_authenticated') === 'true';
+            const authContainer = document.getElementById('auth-container');
+            if (isAuthenticated) {
+                authContainer.classList.add('hidden');
+            } else {
+                authContainer.classList.remove('hidden');
+                document.getElementById('auth-username').focus();
+            }
+        }
+
+        function showLoginError(message) {
+            const errorEl = document.getElementById('login-error-message');
+            if (errorEl) {
+                errorEl.textContent = message;
+                errorEl.style.display = 'block';
+            }
+        }
+
+        function handleLoginSubmit(event) {
+            event.preventDefault();
+            const username = document.getElementById('auth-username').value.trim();
+            const password = document.getElementById('auth-password').value;
+            const errorEl = document.getElementById('login-error-message');
+            
+            if (errorEl) {
+                errorEl.style.display = 'none';
+            }
+
+            if (username === 'admin' && password === '123456') {
+                // Complete Auth immediately
+                sessionStorage.setItem('gsi_auth_authenticated', 'true');
+                
+                // Hide overlay
+                const authContainer = document.getElementById('auth-container');
+                authContainer.classList.add('hidden');
+                
+                // Load project board data
+                fetchProjects();
+            } else {
+                showLoginError('Invalid username or password.');
+            }
+        }
+
+        function handleLogout() {
+            sessionStorage.removeItem('gsi_auth_authenticated');
+            const loginForm = document.getElementById('login-form');
+            if (loginForm) {
+                loginForm.reset();
+            }
+            const errorEl = document.getElementById('login-error-message');
+            if (errorEl) {
+                errorEl.style.display = 'none';
+            }
+            checkAuthentication();
+        }
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', () => {
+            checkAuthentication();
+            initializeKanbanColumns();
+            if (sessionStorage.getItem('gsi_auth_authenticated') === 'true') {
+                fetchProjects();
+            }
+        });
+
+        // Generate Columns dynamically to ensure all 8 columns exist
+        function initializeKanbanColumns() {
+            const board = document.getElementById('kanban-board');
+            board.innerHTML = '';
+
+            STAGES.forEach(stage => {
+                const col = document.createElement('div');
+                col.className = `kanban-column ${stage.isPrimary ? 'highlight-primary' : ''}`;
+                col.id = `col-${stage.id}`;
+
+                col.innerHTML = `
+                    <div class="column-header">
+                        <h3>
+                            <span>${stage.isPrimary ? '📌 ' : ''}${stage.label}</span>
+                        </h3>
+                        <span class="count-badge" id="count-${stage.id}">0</span>
+                    </div>
+                    <div class="cards-list empty-stage" id="cards-list-${stage.id}">
+                        No projects in this stage
+                    </div>
+                `;
+                board.appendChild(col);
+            });
+        }
+
+        // Fetch Projects and Update metrics
+        async function fetchProjects() {
+            try {
+                const response = await fetch('/api/projects');
+                if (!response.ok) throw new Error('Failed to retrieve project details.');
+                
+                const data = await response.json();
+                state.projects = data.projects;
+                state.metrics = data.metrics;
+
+                // Update Metrics Counters
+                document.getElementById('metric-enquiries').textContent = state.metrics.activeEnquiries;
+                document.getElementById('metric-quotations').textContent = state.metrics.pendingQuotations;
+                document.getElementById('metric-delays').textContent = state.metrics.highRiskDelayed;
+
+                // Render Kanban Board
+                renderBoard();
+            } catch (error) {
+                console.error('API Error:', error);
+                alert('Could not update project dashboard. Please verify server connection.');
+            }
+        }
+
+        // Update styling of metric cards when filter is active
+        function updateMetricCardsUi() {
+            const cards = document.querySelectorAll('.metric-card');
+            cards.forEach(card => card.classList.remove('active-filter'));
+
+            if (state.currentFilter === 'ENQUIRY') {
+                document.querySelector('.metric-card.enquiries').classList.add('active-filter');
+            } else if (state.currentFilter === 'QUOTATION') {
+                document.querySelector('.metric-card.quotations').classList.add('active-filter');
+            } else if (state.currentFilter === 'CRITICAL_DELAY') {
+                document.querySelector('.metric-card.risk').classList.add('active-filter');
+            }
+        }
+
+        // Apply selected filter to the board view
+        function setFilter(filterType) {
+            if (state.currentFilter === filterType) {
+                state.currentFilter = null; // Toggle off if clicked again
+            } else {
+                state.currentFilter = filterType;
+            }
+
+            const filterBadge = document.getElementById('active-filter-badge');
+            const filterName = document.getElementById('filter-name');
+
+            if (state.currentFilter) {
+                filterBadge.style.display = 'inline-flex';
+                if (state.currentFilter === 'CRITICAL_DELAY') {
+                    filterBadge.className = 'badge badge-critical';
+                    filterBadge.style.background = 'rgba(239, 68, 68, 0.15)';
+                    filterName.textContent = 'Critical Delays';
+                } else if (state.currentFilter === 'ENQUIRY') {
+                    filterBadge.className = 'badge badge-medium';
+                    filterBadge.style.background = 'rgba(59, 130, 246, 0.15)';
+                    filterName.textContent = 'Active Enquiries';
+                } else if (state.currentFilter === 'QUOTATION') {
+                    filterBadge.className = 'badge badge-high';
+                    filterBadge.style.background = 'rgba(249, 115, 22, 0.15)';
+                    filterName.textContent = 'Pending Quotations';
+                }
+            } else {
+                filterBadge.style.display = 'none';
+            }
+
+            updateMetricCardsUi();
+            renderBoard();
+        }
+
+        // Render projects onto columns
+        function renderBoard() {
+            // Group projects by stage
+            const grouped = {};
+            STAGES.forEach(s => { grouped[s.id] = []; });
+            
+            let projectsToRender = state.projects;
+            if (state.currentFilter === 'ENQUIRY') {
+                projectsToRender = state.projects.filter(p => p.current_stage === 'ENQUIRY');
+            } else if (state.currentFilter === 'QUOTATION') {
+                projectsToRender = state.projects.filter(p => p.current_stage === 'QUOTATION');
+            } else if (state.currentFilter === 'CRITICAL_DELAY') {
+                projectsToRender = state.projects.filter(p => p.alert_status === 'CRITICAL DELAY');
+            }
+
+            projectsToRender.forEach(project => {
+                if (grouped[project.current_stage]) {
+                    grouped[project.current_stage].push(project);
+                }
+            });
+
+            // Populate columns
+            STAGES.forEach(stage => {
+                const listContainer = document.getElementById(`cards-list-${stage.id}`);
+                const countBadge = document.getElementById(`count-${stage.id}`);
+                const stageProjects = grouped[stage.id];
+
+                countBadge.textContent = stageProjects.length;
+
+                if (stageProjects.length === 0) {
+                    listContainer.className = "cards-list empty-stage";
+                    listContainer.innerHTML = "No projects in this stage";
+                } else {
+                    listContainer.className = "cards-list";
+                    listContainer.innerHTML = '';
+
+                    stageProjects.forEach(proj => {
+                        const card = document.createElement('div');
+                        card.className = 'project-card';
+                        card.setAttribute('onclick', `openDetailPanel(${proj.project_id})`);
+
+                        // Formulate priority class badge
+                        const priorityClass = `badge badge-${proj.priority.toLowerCase()}`;
+
+                        // Payment status badge
+                        const paymentBadgeClass = proj.is_paid ? 'badge-paid' : 'badge-unpaid';
+                        const paymentBadgeLabel = proj.is_paid ? '💳 Paid' : '⌛ Pending';
+                        const paymentBadgeHtml = `<span class="badge ${paymentBadgeClass}">${paymentBadgeLabel}</span>`;
+
+                        // Warning banner logic
+                        let alertHtml = '';
+                        if (proj.alert_status && proj.alert_status !== 'ON TRACK') {
+                            const alertClass = proj.alert_status === 'CRITICAL DELAY' ? 'alert-badge-critical' : 'alert-badge-risk';
+                            alertHtml = `
+                                <div class="alert-badge ${alertClass}">
+                                    <span>⚠️</span>
+                                    <span>${proj.alert_status}</span>
+                                </div>
+                            `;
+                        }
+
+                        // Format Currency
+                        const formattedBudget = new Intl.NumberFormat('en-IN', {
+                            style: 'currency',
+                            currency: 'INR',
+                            maximumFractionDigits: 0
+                        }).format(proj.estimated_budget);
+
+                        card.innerHTML = `
+                            <div class="card-title-row">
+                                <div class="card-title">${proj.title}</div>
+                                <div class="badge-row" style="display: flex; gap: 0.35rem; flex-wrap: wrap; justify-content: flex-end;">
+                                    <span class="${priorityClass}">${proj.priority}</span>
+                                    ${paymentBadgeHtml}
+                                </div>
+                            </div>
+                            <div class="card-client">👤 ${proj.client_name} (${proj.client_type})</div>
+                            ${alertHtml}
+                            <div class="card-meta">
+                                <span class="card-owner">📐 ${proj.assigned_owner.split(' ')[0]}</span>
+                                <span class="card-budget">${formattedBudget}</span>
+                            </div>
+                        `;
+                        listContainer.appendChild(card);
+                    });
+                }
+            });
+        }
+
+        // Open Slide-Over project details pane
+        async function openDetailPanel(projectId) {
+            state.currentSelectedProjectId = projectId;
+            
+            // Reset transition error banner
+            const errorBanner = document.getElementById('stage-error-banner');
+            errorBanner.style.display = 'none';
+            errorBanner.textContent = '';
+
+            try {
+                const response = await fetch(`/api/projects/${projectId}`);
+                if (!response.ok) throw new Error('Failed to retrieve project specifications.');
+
+                const detail = await response.json();
+                
+                // Set Header
+                document.getElementById('detail-title').textContent = detail.project.title;
+
+                // Set Analytics Warning banner
+                const alertBanner = document.getElementById('detail-analytics-alert');
+                if (detail.analyticsAlert) {
+                    alertBanner.style.display = 'flex';
+                    alertBanner.className = `alert-badge ${detail.analyticsAlert.status === 'CRITICAL DELAY' ? 'alert-badge-critical' : 'alert-badge-risk'}`;
+                    alertBanner.innerHTML = `<span>⚠️ ${detail.analyticsAlert.message}</span>`;
+                } else {
+                    alertBanner.style.display = 'none';
+                }
+
+                // Fill Client Section
+                document.getElementById('detail-client-name').textContent = detail.client.name;
+                document.getElementById('detail-client-type').textContent = detail.client.client_type;
+                document.getElementById('detail-client-email').textContent = detail.client.email;
+                document.getElementById('detail-client-phone').textContent = detail.client.phone;
+
+                // Fill Room Specs
+                if (detail.roomDetails) {
+                    document.getElementById('detail-room-type').textContent = detail.roomDetails.room_type;
+                    document.getElementById('detail-room-dimensions').textContent = detail.roomDetails.dimensions;
+                    
+                    const conceptLink = document.getElementById('detail-concept-link');
+                    const emptyConcept = document.getElementById('detail-concept-empty');
+                    if (detail.roomDetails.design_concept_url) {
+                        conceptLink.href = detail.roomDetails.design_concept_url;
+                        conceptLink.style.display = 'inline-flex';
+                        emptyConcept.style.display = 'none';
+                    } else {
+                        conceptLink.style.display = 'none';
+                        emptyConcept.style.display = 'inline';
+                    }
+                }
+
+                // Set Financial Payment Status
+                const paymentStatusText = detail.project.is_paid ? 'Paid' : 'Unpaid / Pending';
+                const paymentStatusEl = document.getElementById('detail-payment-status');
+                paymentStatusEl.textContent = paymentStatusText;
+
+                const toggleBtn = document.getElementById('toggle-payment-btn');
+                if (detail.project.is_paid) {
+                    paymentStatusEl.style.color = 'var(--priority-low)';
+                    toggleBtn.textContent = '⌛ Mark as Unpaid';
+                    toggleBtn.className = 'btn btn-secondary';
+                    toggleBtn.style.color = 'var(--text-primary)';
+                } else {
+                    paymentStatusEl.style.color = 'var(--priority-critical)';
+                    toggleBtn.textContent = '💳 Mark as Paid';
+                    toggleBtn.className = 'btn btn-primary';
+                    toggleBtn.style.color = '#111';
+                }
+                state.currentProjectIsPaid = detail.project.is_paid;
+
+                // Prepopulate dropdown with current stage value
+                document.getElementById('target-stage').value = detail.project.current_stage;
+
+                // Handle tracking forms based on project stage
+                const currentStageIdx = STAGES.findIndex(s => s.id === detail.project.current_stage);
+                const quotationStageIdx = STAGES.findIndex(s => s.id === 'QUOTATION');
+                const executionStageIdx = STAGES.findIndex(s => s.id === 'EXECUTION');
+
+                if (currentStageIdx >= quotationStageIdx) {
+                    document.getElementById('detail-quotation-section').style.display = 'flex';
+                    document.getElementById('detail-quotation-date').value = detail.project.quotation_date || '';
+                    document.getElementById('detail-quotation-notes').value = detail.project.quotation_notes || '';
+                } else {
+                    document.getElementById('detail-quotation-section').style.display = 'none';
+                }
+
+                // Design details section - Always display
+                document.getElementById('detail-design-section').style.display = 'flex';
+                document.getElementById('detail-design-notes').value = detail.project.design_notes || '';
+
+                // Material details section - Always display
+                document.getElementById('detail-materials-section').style.display = 'flex';
+                document.getElementById('detail-materials-selected').value = detail.project.materials_selected || '';
+                document.getElementById('detail-materials-notes').value = detail.project.materials_notes || '';
+
+                if (currentStageIdx >= executionStageIdx) {
+                    document.getElementById('detail-execution-section').style.display = 'flex';
+                    document.getElementById('detail-execution-start-date').value = detail.project.execution_start_date || '';
+                    document.getElementById('detail-execution-notes').value = detail.project.execution_notes || '';
+                } else {
+                    document.getElementById('detail-execution-section').style.display = 'none';
+                }
+
+                // Handover details section - Always display
+                document.getElementById('detail-handover-section').style.display = 'flex';
+                document.getElementById('detail-handover-date').value = detail.project.handover_date || '';
+                document.getElementById('detail-handover-notes').value = detail.project.handover_notes || '';
+
+                // Populate history timeline
+                const timeline = document.getElementById('workflow-timeline');
+                timeline.innerHTML = '';
+
+                if (detail.workflowHistory.length === 0) {
+                    timeline.innerHTML = '<span style="font-size:0.8rem; color:var(--text-muted);">No history events logged.</span>';
+                } else {
+                    detail.workflowHistory.forEach(h => {
+                        const date = new Date(h.transition_timestamp).toLocaleString('en-US', {
+                            month: 'short',
+                            day: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                        });
+
+                        const timelineItem = document.createElement('div');
+                        timelineItem.className = 'timeline-item';
+                        timelineItem.innerHTML = `
+                            <div class="timeline-meta">
+                                <span>👤 ${h.changed_by}</span>
+                                <span>${date}</span>
+                            </div>
+                            <div class="timeline-title">${h.from_stage ? `${h.from_stage} ➔ ` : ''}${h.to_stage}</div>
+                            <div class="timeline-desc">${h.remarks || ''}</div>
+                        `;
+                        timeline.appendChild(timelineItem);
+                    });
+                }
+
+                // Show Panel
+                document.getElementById('detail-overlay').classList.add('active');
+                document.getElementById('slide-over').classList.add('active');
+
+            } catch (error) {
+                console.error(error);
+                alert('Could not inspect project. Verify server connections.');
+            }
+        }
+
+        function closeDetailPanel() {
+            document.getElementById('detail-overlay').classList.remove('active');
+            document.getElementById('slide-over').classList.remove('active');
+            state.currentSelectedProjectId = null;
+        }
+
+        // Create Modal Management
+        function openCreateModal() {
+            // Set default date to 30 days from now
+            const defaultDate = new Date();
+            defaultDate.setDate(defaultDate.getDate() + 30);
+            document.getElementById('project-deadline').value = defaultDate.toISOString().split('T')[0];
+
+            document.getElementById('create-overlay').classList.add('active');
+        }
+
+        function closeCreateModal() {
+            document.getElementById('create-overlay').classList.remove('active');
+            document.getElementById('create-project-form').reset();
+        }
+
+        // Submit Stage Change mutation API PUT
+        async function submitStageChange(event) {
+            event.preventDefault();
+            
+            const projectId = state.currentSelectedProjectId;
+            const targetStage = document.getElementById('target-stage').value;
+            const changedBy = document.getElementById('operator-name').value;
+            const remarks = document.getElementById('transition-remarks').value;
+            
+            const errorBanner = document.getElementById('stage-error-banner');
+            errorBanner.style.display = 'none';
+            errorBanner.textContent = '';
+
+            try {
+                const response = await fetch(`/api/projects/${projectId}/stage`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ targetStage, changedBy, remarks })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Server error modifying stage.');
+                }
+
+                // Reset remarks & name fields in controller form
+                document.getElementById('transition-remarks').value = '';
+                document.getElementById('operator-name').value = '';
+
+                // Reload the detail pane to show audit log and update board in background
+                await openDetailPanel(projectId);
+                fetchProjects();
+            } catch (error) {
+                console.error('Transition error:', error);
+                errorBanner.style.display = 'block';
+                errorBanner.textContent = error.message;
+            }
+        }
+
+
+        async function saveQuotationDetails(event) {
+            event.preventDefault();
+            const projectId = state.currentSelectedProjectId;
+            if (!projectId) return;
+
+            const quotation_date = document.getElementById('detail-quotation-date').value;
+            const quotation_notes = document.getElementById('detail-quotation-notes').value;
+
+            try {
+                const response = await fetch(`/api/projects/${projectId}/quotation`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ quotation_date, quotation_notes })
+                });
+
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Failed to update quotation details');
+
+                alert('Quotation details saved successfully.');
+                await openDetailPanel(projectId);
+                fetchProjects();
+            } catch (error) {
+                console.error(error);
+                alert(`Error saving quotation details: ${error.message}`);
+            }
+        }
+
+        async function saveMaterialsDetails(event) {
+            event.preventDefault();
+            const projectId = state.currentSelectedProjectId;
+            if (!projectId) return;
+
+            const materials_selected = document.getElementById('detail-materials-selected').value;
+            const materials_notes = document.getElementById('detail-materials-notes').value;
+
+            try {
+                const response = await fetch(`/api/projects/${projectId}/materials`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ materials_selected, materials_notes })
+                });
+
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Failed to update materials selection');
+
+                alert('Material selection saved successfully.');
+                await openDetailPanel(projectId);
+                fetchProjects();
+            } catch (error) {
+                console.error(error);
+                alert(`Error saving material selection: ${error.message}`);
+            }
+        }
+
+        async function saveExecutionDetails(event) {
+            event.preventDefault();
+            const projectId = state.currentSelectedProjectId;
+            if (!projectId) return;
+
+            const execution_start_date = document.getElementById('detail-execution-start-date').value;
+            const execution_notes = document.getElementById('detail-execution-notes').value;
+
+            try {
+                const response = await fetch(`/api/projects/${projectId}/execution`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ execution_start_date, execution_notes })
+                });
+
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Failed to update execution tracking');
+
+                alert('Execution tracking details saved successfully.');
+                await openDetailPanel(projectId);
+                fetchProjects();
+            } catch (error) {
+                console.error(error);
+                alert(`Error saving execution details: ${error.message}`);
+            }
+        }
+
+        async function saveDesignDetails(event) {
+            event.preventDefault();
+            const projectId = state.currentSelectedProjectId;
+            if (!projectId) return;
+
+            const design_notes = document.getElementById('detail-design-notes').value;
+
+            try {
+                const response = await fetch(`/api/projects/${projectId}/design`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ design_notes })
+                });
+
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Failed to update design details');
+
+                alert('Design details saved successfully.');
+                await openDetailPanel(projectId);
+                fetchProjects();
+            } catch (error) {
+                console.error(error);
+                alert(`Error saving design details: ${error.message}`);
+            }
+        }
+
+        async function saveHandoverDetails(event) {
+            event.preventDefault();
+            const projectId = state.currentSelectedProjectId;
+            if (!projectId) return;
+
+            const handover_date = document.getElementById('detail-handover-date').value;
+            const handover_notes = document.getElementById('detail-handover-notes').value;
+
+            try {
+                const response = await fetch(`/api/projects/${projectId}/handover`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ handover_date, handover_notes })
+                });
+
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Failed to update handover details');
+
+                alert('Handover details saved successfully.');
+                await openDetailPanel(projectId);
+                fetchProjects();
+            } catch (error) {
+                console.error(error);
+                alert(`Error saving handover details: ${error.message}`);
+            }
+        }
+
+        // Toggle project payment status via API PUT
+        async function toggleProjectPayment() {
+            const projectId = state.currentSelectedProjectId;
+            const newPaymentStatus = !state.currentProjectIsPaid;
+            try {
+                const response = await fetch(`/api/projects/${projectId}/payment`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ is_paid: newPaymentStatus })
+                });
+
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Server error toggling payment status.');
+
+                // Reload detail pane to reflect updated financial status
+                await openDetailPanel(projectId);
+                fetchProjects(); // Refresh Kanban view
+            } catch (error) {
+                console.error('Payment toggle error:', error);
+                alert(`Error updating payment status: ${error.message}`);
+            }
+        }
+
+        // Submit new project creation API POST
+        async function submitProject(event) {
+            event.preventDefault();
+
+            const title = document.getElementById('project-title').value;
+            const assigned_owner = document.getElementById('project-designer').value;
+            const estimated_budget = document.getElementById('project-budget').value;
+            const deadline = document.getElementById('project-deadline').value;
+            const priority = document.getElementById('project-priority').value;
+            const is_paid = document.getElementById('project-is-paid').value === 'true';
+
+            const client_name = document.getElementById('client-name').value;
+            const client_email = document.getElementById('client-email').value;
+            const client_phone = document.getElementById('client-phone').value;
+            const client_type = document.getElementById('client-type').value;
+
+            const room_type = document.getElementById('room-type').value;
+            const room_dimensions = document.getElementById('room-dimensions').value;
+            const design_concept_url = document.getElementById('concept-url').value;
+
+            try {
+                const response = await fetch('/api/projects', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        title,
+                        deadline,
+                        estimated_budget,
+                        priority,
+                        assigned_owner,
+                        client_name,
+                        client_email,
+                        client_phone,
+                        client_type,
+                        room_type,
+                        room_dimensions,
+                        design_concept_url,
+                        is_paid
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Failed to submit project schema.');
+                }
+
+                closeCreateModal();
+                fetchProjects(); // Refresh Kanban view
+            } catch (error) {
+                console.error('Create error:', error);
+                alert(`Error creating project: ${error.message}`);
+            }
+        }
+
+        // Switch between tab views
+        async function switchView(viewName) {
+            // Update Navigation menu state
+            const navItems = document.querySelectorAll('.nav-item');
+            navItems.forEach(item => item.classList.remove('active'));
+            document.getElementById(`nav-${viewName}`).classList.add('active');
+
+            // Update View Panels visibility
+            const views = document.querySelectorAll('.view-content');
+            views.forEach(v => v.classList.remove('active'));
+            document.getElementById(`view-${viewName}`).classList.add('active');
+
+            // Update view headers
+            const titleEl = document.getElementById('view-title');
+            const subtitleEl = document.getElementById('view-subtitle');
+
+            if (viewName === 'workboard') {
+                titleEl.textContent = 'Project Workboard';
+                subtitleEl.textContent = 'Workflow Tracker & Project Management Dashboard';
+            } else if (viewName === 'analytics') {
+                titleEl.textContent = 'Financial & Workflow Analytics';
+                subtitleEl.textContent = 'Aggregate project metrics and resource allocation stats';
+                await populateAnalytics();
+            } else if (viewName === 'clients') {
+                titleEl.textContent = 'Client Registry';
+                subtitleEl.textContent = 'Comprehensive profile database of active clients';
+                await populateClients();
+            } else if (viewName === 'settings') {
+                titleEl.textContent = 'System Preferences';
+                subtitleEl.textContent = 'Adjust your dashboard configurations and theme profiles';
+            }
+        }
+
+        // Populate clients list inside view-clients
+        async function populateClients() {
+            const tbody = document.getElementById('clients-table-body');
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Retrieving clients...</td></tr>';
+            try {
+                const response = await fetch('/api/clients');
+                if (!response.ok) throw new Error('Failed to retrieve client profile database.');
+                const clients = await response.json();
+                
+                tbody.innerHTML = '';
+                if (clients.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">No registered clients found.</td></tr>';
+                    return;
+                }
+
+                clients.forEach(c => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td style="font-weight: 700; color: var(--cyan);">${c.client_id}</td>
+                        <td style="font-weight: 600;">${c.name}</td>
+                        <td><span class="badge ${c.client_type === 'Commercial' ? 'badge-medium' : 'badge-low'}">${c.client_type}</span></td>
+                        <td>${c.email}</td>
+                        <td>${c.phone}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (error) {
+                console.error(error);
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--priority-critical);">${error.message}</td></tr>`;
+            }
+        }
+
+        // Populate financial stats inside view-analytics
+        async function populateAnalytics() {
+            const list = document.getElementById('analytics-budget-list');
+            list.innerHTML = '<span style="color: var(--text-muted);">Calculating financials...</span>';
+            try {
+                const response = await fetch('/api/projects');
+                if (!response.ok) throw new Error('Failed to fetch project data.');
+                const data = await response.json();
+                
+                list.innerHTML = '';
+                let totalBudget = 0;
+                let paidCount = 0;
+                let pendingCount = 0;
+
+                const maxBudget = Math.max(...data.projects.map(p => p.estimated_budget), 1000000);
+
+                data.projects.forEach(p => {
+                    totalBudget += p.estimated_budget;
+                    if (p.is_paid) {
+                        paidCount++;
+                    } else {
+                        pendingCount++;
+                    }
+
+                    const pct = (p.estimated_budget / maxBudget) * 100;
+                    const formattedBudget = new Intl.NumberFormat('en-IN', {
+                        style: 'currency',
+                        currency: 'INR',
+                        maximumFractionDigits: 0
+                    }).format(p.estimated_budget);
+
+                    const row = document.createElement('div');
+                    row.className = 'chart-bar-row';
+                    row.innerHTML = `
+                        <div class="chart-bar-labels">
+                            <span style="font-weight: 600;">${p.title} (${p.is_paid ? 'Paid' : 'Pending'})</span>
+                            <span style="font-family: var(--font-primary); font-weight: 700; color: var(--text-gold);">${formattedBudget}</span>
+                        </div>
+                        <div class="chart-bar-track">
+                            <div class="chart-bar-fill" style="width: 0%; background: ${p.is_paid ? 'linear-gradient(90deg, var(--priority-low), var(--cyan))' : 'linear-gradient(90deg, var(--priority-critical), var(--priority-high))'};"></div>
+                        </div>
+                    `;
+                    list.appendChild(row);
+
+                    setTimeout(() => {
+                        row.querySelector('.chart-bar-fill').style.width = `${pct}%`;
+                    }, 50);
+                });
+
+                document.getElementById('stats-paid-projects').textContent = paidCount;
+                document.getElementById('stats-pending-projects').textContent = pendingCount;
+                document.getElementById('stats-total-budget').textContent = new Intl.NumberFormat('en-IN', {
+                    style: 'currency',
+                    currency: 'INR',
+                    maximumFractionDigits: 0
+                }).format(totalBudget);
+
+            } catch (error) {
+                console.error(error);
+                list.innerHTML = `<span style="color: var(--priority-critical);">${error.message}</span>`;
+            }
+        }
+
+        // Toggle background mesh glow setting
+        function toggleBackgroundGlow() {
+            const enabled = document.getElementById('pref-glow').checked;
+            const theme = document.getElementById('pref-theme').value;
+            if (enabled) {
+                if (theme === 'minimal-light') {
+                    document.body.style.backgroundImage = 'radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.02) 0%, transparent 70%)';
+                } else {
+                    document.body.style.backgroundImage = 'radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.04) 0%, transparent 70%)';
+                }
+            } else {
+                document.body.style.backgroundImage = 'none';
+            }
+        }
+
+        // Switch workspace color mode
+        function changeThemeProfile() {
+            const theme = document.getElementById('pref-theme').value;
+            if (theme === 'minimal-light') {
+                // Minimal Light: pure white background, pure black text, black borders
+                document.documentElement.style.setProperty('--bg-main', '#ffffff');
+                document.documentElement.style.setProperty('--bg-panel', 'rgba(245, 245, 245, 0.8)');
+                document.documentElement.style.setProperty('--bg-card', 'rgba(235, 235, 235, 0.65)');
+                document.documentElement.style.setProperty('--bg-card-hover', 'rgba(220, 220, 220, 0.8)');
+                document.documentElement.style.setProperty('--border-color', 'rgba(0, 0, 0, 0.12)');
+                document.documentElement.style.setProperty('--border-color-focus', 'rgba(0, 0, 0, 0.6)');
+                document.documentElement.style.setProperty('--text-primary', '#000000');
+                document.documentElement.style.setProperty('--text-secondary', '#525252');
+                document.documentElement.style.setProperty('--text-muted', '#8a8a8a');
+                document.documentElement.style.setProperty('--text-gold', '#000000');
+                document.documentElement.style.setProperty('--gold', '#000000');
+                document.documentElement.style.setProperty('--cyan', '#000000');
+                document.documentElement.style.setProperty('--gold-glow', 'rgba(0, 0, 0, 0.05)');
+                document.documentElement.style.setProperty('--cyan-glow', 'rgba(0, 0, 0, 0.05)');
+            } else {
+                // Minimal Dark: pure black background, pure white text, white borders
+                document.documentElement.style.setProperty('--bg-main', '#000000');
+                document.documentElement.style.setProperty('--bg-panel', 'rgba(18, 18, 18, 0.8)');
+                document.documentElement.style.setProperty('--bg-card', 'rgba(28, 28, 28, 0.65)');
+                document.documentElement.style.setProperty('--bg-card-hover', 'rgba(40, 40, 40, 0.8)');
+                document.documentElement.style.setProperty('--border-color', 'rgba(255, 255, 255, 0.1)');
+                document.documentElement.style.setProperty('--border-color-focus', 'rgba(255, 255, 255, 0.5)');
+                document.documentElement.style.setProperty('--text-primary', '#ffffff');
+                document.documentElement.style.setProperty('--text-secondary', '#a3a3a3');
+                document.documentElement.style.setProperty('--text-muted', '#737373');
+                document.documentElement.style.setProperty('--text-gold', '#ffffff');
+                document.documentElement.style.setProperty('--gold', '#ffffff');
+                document.documentElement.style.setProperty('--cyan', '#ffffff');
+                document.documentElement.style.setProperty('--gold-glow', 'rgba(255, 255, 255, 0.1)');
+                document.documentElement.style.setProperty('--cyan-glow', 'rgba(255, 255, 255, 0.1)');
+            }
+            toggleBackgroundGlow(); // Refresh ambient lighting background
+        }
+    </script>
+</body>
+</html>
